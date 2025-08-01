@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>企业内部邮件管理系统</title>
+    <link rel="stylesheet" href="https://unpkg.com/element-ui/lib/theme-chalk/index.css">
+    <script src="https://cdn.jsdelivr.net/npm/vue@2.6.14/dist/vue.js"></script>
+    <script src="https://unpkg.com/element-ui/lib/index.js"></script>
+    <style>
+        :root {
+            --primary-color: #2A7EC0;
+            --success-color: #67C23A;
+            --warning-color: #E6A23C;
+            --danger-color: #F56C6C;
+            --light-bg: #f5f7fa;
+            --border-color: #e4e7ed;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Helvetica Neue", Helvetica, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Arial, sans-serif;
+        }
+        
+        body {
+            background-color: var(--light-bg);
+            color: #606266;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* QQ邮箱风格顶部导航 - 修复布局 */
+        .top-nav {
+            height: 60px;
+            background-color: var(--primary-color);
+            display: flex;
+            align-items: center;
+            padding: 0 24px;
+            color: white;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        
+        .logo {
+            font-size: 22px;
+            font-weight: bold;
+            margin-right: 40px;
+            display: flex;
+            align-items: center;
+            white-space: nowrap;
+        }
+        
+        .logo i {
+            margin-right: 10px;
+            font-size: 28px;
+        }
+        
+        .main-menu {
+            display: flex;
+            flex-grow: 1;
+            overflow-x: auto;  /* 解决菜单溢出问题 */
+        }
+        
+        .main-menu .el-menu {
+            display: flex;
+            flex-wrap: nowrap;
+            border: none;
+            background-color: transparent !important;
+        }
+        
+        .main-menu .el-menu-item {
+            height: 60px;
+            line-height: 60px;
+            font-size: 16px;
+            color: rgba(255,255,255,0.9);
+            transition: background-color 0.3s;
+            white-space: nowrap;
+        }
+        
+        .main-menu .el-menu-item:hover {
+            background-color: rgba(0,0,0,0.15);
+        }
+        
+        .user-info {
+            display: flex;
+            align-items: center;
+            padding-left: 20px;
+            white-space: nowrap;
+        }
+        
+        .user-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background-color: #eee;
+            margin-right: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        /* 主体布局 - 修复侧边栏与内容区 */
+        .app-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+        
+        /* 左侧导航样式 - 修复宽度问题 */
+        .sidebar {
+            width: 220px;
+            background: white;
+            border-right: 1px solid var(--border-color);
+            height: 100%;
+            overflow-y: auto;
+            padding: 20px 0;
+            flex-shrink: 0;
+        }
+        
+        .sub-menu-title {
+            padding: 0 16px;
+            margin-bottom: 16px;
+            font-size: 16px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            color: var(--primary-color);
+        }
+        
+        .sub-menu-title i {
+            margin-right: 10px;
+        }
+        
+        .el-menu-vertical-demo {
+            border-right: none !important;
+        }
+        
+        .el-submenu__title, .el-menu-item {
+            height: 42px;
+            line-height: 42px;
+        }
+        
+        .el-menu-item i {
+            margin-right: 8px;
+        }
+        
+        /* 主内容区域样式 */
+        .main-content {
+            flex-grow: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background-color: var(--light-bg);
+        }
+        
+        .content-card {
+            background: white;
+            border-radius: 4px;
+            box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        
+        .card-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .card-title {
+            font-size: 16px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+        }
+        
+        .card-actions .el-button {
+            padding: 7px 10px;
+            margin-left: 8px;
+        }
+        
+        .card-body {
+            padding: 20px;
+        }
+        
+        /* 特色数据展示 */
+        .data-stats {
+            display: flex;
+            justify-content: space-around;
+            text-align: center;
+            margin: 15px 0;
+            border-bottom: 1px dashed #eee;
+            padding-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .stat-item {
+            padding: 10px;
+            min-width: 120px;
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            margin: 5px 0;
+        }
+        
+        .stat-label {
+            color: #909399;
+            font-size: 14px;
+        }
+        
+        /* 联系人卡片 */
+        .contact-card {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .contact-card:hover {
+            background: #f8f9fa;
+        }
+        
+        .contact-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: #e1f0fa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 12px;
+            font-weight: bold;
+            color: #333;
+            flex-shrink: 0;
+        }
+        
+        .contact-info {
+            flex-grow: 1;
+            min-width: 0;
+        }
+        
+        .contact-name {
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .contact-email {
+            font-size: 12px;
+            color: #909399;
+            margin-top: 2px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .contact-stats {
+            min-width: 100px;
+            text-align: right;
+            font-size: 13px;
+            flex-shrink: 0;
+        }
+        
+        .stat-ratio {
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+        
+        .contact-tags {
+            display: flex;
+            margin-top: 4px;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+        
+        .tag {
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            background-color: #ecf5ff;
+            color: var(--primary-color);
+            white-space: nowrap;
+        }
+        
+        /* 任务进度条 */
+        .progress-container {
+            padding: 10px 0;
+        }
+        
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            margin-bottom: 5px;
+        }
+        
+        .empty-placeholder {
+            text-align: center;
+            padding: 40px 0;
+            color: #909399;
+        }
+        
+        .empty-placeholder i {
+            font-size: 48px;
+            margin-bottom: 16px;
+            display: block;
+            color: #c0c4cc;
+        }
+        
+        .status-badge {
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            margin-left: 8px;
+            white-space: nowrap;
+        }
+        
+        .status-success { background-color: #f0f9eb; color: var(--success-color); }
+        .status-warning { background-color: #fdf6ec; color: var(--warning-color); }
+        .status-running { background-color: #ecf5ff; color: var(--primary-color); }
+        .status-paused { background-color: #fef0f0; color: var(--danger-color); }
+        
+        /* 响应式调整 - 确保布局在移动设备上正确显示 */
+        @media (max-width: 992px) {
+            .app-container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                height: auto;
+                max-height: 300px;
+                border-right: none;
+                padding: 0;
+                flex-shrink: 1;
+            }
+            
+            .main-menu .el-menu {
+                flex-wrap: wrap;
+                height: auto;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .top-nav {
+                padding: 0 10px;
+                flex-wrap: wrap;
+                height: auto;
+                padding-bottom: 10px;
+            }
+            
+            .logo {
+                margin-right: 15px;
+                margin-bottom: 5px;
+            }
+            
+            .main-menu {
+                order: 1;
+                width: 100%;
+            }
+            
+            .user-info {
+                padding-left: 0;
+            }
+            
+            .card-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .card-actions {
+                margin-top: 10px;
+                align-self: stretch;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+            
+            .card-actions .el-button {
+                margin-left: 0;
+                flex-grow: 1;
+            }
+            
+            .data-stats {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            .stat-item {
+                width: 100%;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .logo {
+                font-size: 16px;
+            }
+            
+            .main-menu .el-menu-item {
+                font-size: 13px;
+                padding: 0 10px;
+            }
+            
+            .content-card {
+                margin-bottom: 10px;
+            }
+            
+            .card-body {
+                padding: 15px;
+            }
+        }
+        
+        /* 滚动条美化 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #c0c4cc;
+            border-radius: 10px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #909399;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- 顶部导航 - 修复布局 -->
+        <div class="top-nav">
+            <div class="logo">
+                <i class="el-icon-message"></i>
+                <span>企业内部邮件系统</span>
+            </div>
+            
+            <div class="main-menu">
+                <el-menu 
+                    :default-active="activeMainMenu" 
+                    class="main-menu" 
+                    mode="horizontal" 
+                    background-color="var(--primary-color)" 
+                    text-color="#fff" 
+                    active-text-color="#fff"
+                    @select="handleMainMenuSelect">
+                    <el-menu-item index="mail">邮件中心</el-menu-item>
+                    <el-menu-item index="contacts">联系人</el-menu-item>
+                    <el-menu-item index="batch">批量任务</el-menu-item>
+                    <el-menu-item index="templates">模板</el-menu-item>
+                    <el-menu-item index="reports">统计分析</el-menu-item>
+                    <el-menu-item index="accounts" v-if="user.isAdmin">系统管理</el-menu-item>
+                </el-menu>
+            </div>
+            
+            <div class="user-info">
+                <div class="user-avatar">{{ user.name.substring(0,1) }}</div>
+                <el-dropdown trigger="click">
+                    <span class="el-dropdown-link">
+                        {{ user.name }}<i class="el-icon-arrow-down el-icon--right"></i>
+                    </span>
+                    <el-dropdown-menu slot="dropdown">
+                        <el-dropdown-item>
+                            <i class="el-icon-user"></i> 个人设置
+                        </el-dropdown-item>
+                        <el-dropdown-item>
+                            <i class="el-icon-switch-button"></i> 退出系统
+                        </el-dropdown-item>
+                    </el-dropdown-menu>
+                </el-dropdown>
+            </div>
+        </div>
+        
+        <!-- 应用主体容器 - 修复布局 -->
+        <div class="app-container">
+            <!-- 侧边栏菜单 - 修复宽度问题 -->
+            <div class="sidebar">
+                <div v-if="currentModule === 'mail'" class="subsection">
+                    <div class="sub-menu-title"><i class="el-icon-menu"></i>邮件管理</div>
+                    <el-menu
+                        default-active="1"
+                        class="el-menu-vertical-demo"
+                        background-color="#fff"
+                        text-color="#606266"
+                        active-text-color="#2A7EC0">
+                        <el-menu-item index="1">
+                            <i class="el-icon-message"></i>
+                            <span slot="title">收件箱</span>
+                            <el-badge value="3" class="item"></el-badge>
+                        </el-menu-item>
+                        <el-menu-item index="2">
+                            <i class="el-icon-s-promotion"></i>
+                            <span slot="title">已发送</span>
+                        </el-menu-item>
+                        <el-menu-item index="3">
+                            <i class="el-icon-document"></i>
+                            <span slot="title">草稿箱</span>
+                        </el-menu-item>
+                        <el-menu-item index="4">
+                            <i class="el-icon-delete"></i>
+                            <span slot="title">已删除</span>
+                        </el-menu-item>
+                    </el-menu>
+                </div>
+                
+                <div v-if="currentModule === 'contacts'">
+                    <div class="sub-menu-title"><i class="el-icon-user"></i>联系人管理</div>
+                    <el-menu
+                        :default-active="activeContactsMenu"
+                        class="el-menu-vertical-demo"
+                        background-color="#fff"
+                        text-color="#606266"
+                        active-text-color="#2A7EC0">
+                        <el-menu-item index="1">
+                            <i class="el-icon-user-solid"></i>
+                            <span slot="title">所有联系人</span>
+                        </el-menu-item>
+                        <el-menu-item index="2">
+                            <i class="el-icon-s-management"></i>
+                            <span slot="title">群组管理</span>
+                        </el-menu-item>
+                        <el-menu-item index="3">
+                            <i class="el-icon-collection-tag"></i>
+                            <span slot="title">标签管理</span>
+                        </el-menu-item>
+                        <el-menu-item index="4">
+                            <i class="el-icon-upload2"></i>
+                            <span slot="title">批量导入</span>
+                        </el-menu-item>
+                    </el-menu>
+                </div>
+                
+                <div v-if="currentModule === 'batch'">
+                    <div class="sub-menu-title"><i class="el-icon-s-unfold"></i>批量任务</div>
+                    <el-menu
+                        :default-active="activeBatchMenu"
+                        class="el-menu-vertical-demo"
+                        background-color="#fff"
+                        text-color="#606266"
+                        active-text-color="#2A7EC0">
+                        <el-menu-item index="1">
+                            <i class="el-icon-circle-plus"></i>
+                            <span slot="title">创建批量任务</span>
+                        </el-menu-item>
+                        <el-menu-item index="2">
+                            <i class="el-icon-notebook-2"></i>
+                            <span slot="title">任务记录</span>
+                        </el-menu-item>
+                        <el-menu-item index="3">
+                            <i class="el-icon-time"></i>
+                            <span slot="title">定时任务</span>
+                        </el-menu-item>
+                    </el-menu>
+                </div>
+                
+                <div v-if="currentModule === 'templates'">
+                    <div class="sub-menu-title"><i class="el-icon-document-copy"></i>邮件模板</div>
+                    <el-menu
+                        :default-active="activeTemplatesMenu"
+                        class="el-menu-vertical-demo"
+                        background-color="#fff"
+                        text-color="#606266"
+                        active-text-color="#2A7EC0">
+                        <el-menu-item index="1">
+                            <i class="el-icon-files"></i>
+                            <span slot="title">我的模板</span>
+                        </el-menu-item>
+                        <el-menu-item index="2">
+                            <i class="el-icon-edit-outline"></i>
+                            <span slot="title">新建模板</span>
+                        </el-menu-item>
+                        <el-menu-item index="3">
+                            <i class="el-icon-notebook-1"></i>
+                            <span slot="title">公共模板</span>
+                        </el-menu-item>
+                    </el-menu>
+                </div>
+                
+                <div v-if="currentModule === 'accounts' && user.isAdmin">
+                    <div class="sub-menu-title"><i class="el-icon-setting"></i>系统管理</div>
+                    <el-menu
+                        :default-active="activeAdminMenu"
+                        class="el-menu-vertical-demo"
+                        background-color="#fff"
+                        text-color="#606266"
+                        active-text-color="#2A7EC0">
+                        <el-menu-item index="1">
+                            <i class="el-icon-user"></i>
+                            <span slot="title">用户管理</span>
+                        </el-menu-item>
+                        <el-menu-item index="2">
+                            <i class="el-icon-key"></i>
+                            <span slot="title">权限设置</span>
+                        </el-menu-item>
+                        <el-menu-item index="3">
+                            <i class="el-icon-notebook-2"></i>
+                            <span slot="title">操作日志</span>
+                        </el-menu-item>
+                    </el-menu>
+                </div>
+            </div>
+            
+            <!-- 主内容区域 - 修复布局问题 -->
+            <main class="main-content">
+                <!-- 邮件中心页面 -->
+                <div v-if="currentModule === 'mail'">
+                    <div class="content-card">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <i class="el-icon-message"></i>
+                                <span>收件箱 (3)</span>
+                            </div>
+                            <div class="card-actions">
+                                <el-select v-model="filterType" placeholder="全部邮件" size="small">
+                                    <el-option label="未读邮件" value="unread"></el-option>
+                                    <el-option label="已读邮件" value="read"></el-option>
+                                    <el-option label="带附件" value="attachment"></el-option>
+                                </el-select>
+                                <el-input 
+                                    placeholder="搜索邮件内容" 
+                                    size="small" 
+                                    prefix-icon="el-icon-search"
+                                    style="min-width: 160px;">
+                                </el-input>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="empty-placeholder" v-if="emails.length === 0">
+                                <i class="el-icon-inbox"></i>
+                                <div>您的收件箱为空</div>
+                            </div>
+                            <div v-else>
+                                <!-- 邮件列表视图 -->
+                                <div class="email-item" v-for="(email, index) in emails" :key="index">
+                                    <el-row :gutter="20">
+                                        <el-col :span="4"><strong>{{ email.sender }}</strong></el-col>
+                                        <el-col :span="18" style="overflow: hidden;">
+                                            <div style="overflow: hidden; white-space: nowrap; text-overflow: ellipsis;">
+                                                {{ email.subject }} - 
+                                                <span class="email-preview">{{ email.preview }}</span>
+                                            </div>
+                                        </el-col>
+                                        <el-col :span="2">{{ email.time }}</el-col>
+                                    </el-row>
+                                    <el-divider></el-divider>
+                                </div>
+                                <el-pagination
+                                    layout="prev, pager, next"
+                                    :total="50"
+                                    size="small"
+                                    style="margin-top: 20px;">
+                                </el-pagination>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 联系人管理页面 -->
+                <div v-if="currentModule === 'contacts'">
+                    <div class="content-card">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <i class="el-icon-user-solid"></i>
+                                <span>所有联系人 ({{ filteredContacts.length }})</span>
+                            </div>
+                            <div class="card-actions">
+                                <el-button type="primary" size="small" plain icon="el-icon-upload2">批量导入</el-button>
+                                <el-button type="primary" size="small" icon="el-icon-plus">添加联系人</el-button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <!-- 联系人过滤器 -->
+                            <el-row :gutter="20" style="margin-bottom: 20px;">
+                                <el-col :span="24" :sm="8" style="margin-bottom: 10px;">
+                                    <el-input 
+                                        placeholder="搜索联系人" 
+                                        v-model="contactFilter.search"
+                                        prefix-icon="el-icon-search"
+                                        size="small">
+                                    </el-input>
+                                </el-col>
+                                <el-col :span="24" :sm="8" style="margin-bottom: 10px;">
+                                    <el-select 
+                                        v-model="contactFilter.group" 
+                                        placeholder="所有群组" 
+                                        size="small"
+                                        clearable
+                                        style="width: 100%">
+                                        <el-option label="管理层" value="management"></el-option>
+                                        <el-option label="技术部" value="tech"></el-option>
+                                        <el-option label="市场部" value="marketing"></el-option>
+                                    </el-select>
+                                </el-col>
+                                <el-col :span="24" :sm="8" style="margin-bottom: 10px;">
+                                    <el-select 
+                                        v-model="contactFilter.tag" 
+                                        placeholder="所有标签" 
+                                        size="small"
+                                        clearable
+                                        style="width: 100%">
+                                        <el-option label="重要客户" value="vip"></el-option>
+                                        <el-option label="潜在客户" value="potential"></el-option>
+                                    </el-select>
+                                </el-col>
+                            </el-row>
+                            
+                            <!-- 联系人列表 -->
+                            <div v-if="filteredContacts.length > 0">
+                                <div class="contact-card" v-for="contact in filteredContacts" :key="contact.id">
+                                    <div class="contact-avatar">{{ contact.name.substring(0,1) }}</div>
+                                    <div class="contact-info">
+                                        <div class="contact-name">
+                                            {{ contact.name }}
+                                            <span class="tag">技术部</span>
+                                            <el-tag type="success" size="mini" v-if="contact.level === '1'">普通</el-tag>
+                                            <el-tag type="warning" size="mini" v-if="contact.level === '2'">重要</el-tag>
+                                            <el-tag type="danger" size="mini" v-if="contact.level === '3'">VIP</el-tag>
+                                        </div>
+                                        <div class="contact-email">{{ contact.email }}</div>
+                                        <div class="contact-tags">
+                                            <div class="tag" v-for="(tag, index) in contact.tags" :key="index">{{ tag }}</div>
+                                        </div>
+                                    </div>
+                                    <div class="contact-stats">
+                                        <div>发送: {{ contact.stats.sent }}</div>
+                                        <div>回复: <span class="stat-ratio">{{ contact.stats.replied }} ({{ contact.stats.ratio }}%)</span></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div v-else class="empty-placeholder">
+                                <i class="el-icon-user"></i>
+                                <div>未找到联系人</div>
+                                <el-button type="primary" plain size="small" style="margin-top: 15px;">添加联系人</el-button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 批量任务页面 -->
+                <div v-if="currentModule === 'batch'">
+                    <div class="content-card">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <i class="el-icon-s-unfold"></i>
+                                <span>批量任务</span>
+                            </div>
+                            <div class="card-actions">
+                                <el-button type="primary" size="small" icon="el-icon-circle-plus">创建任务</el-button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <!-- 概览数据 -->
+                            <div class="data-stats">
+                                <div class="stat-item">
+                                    <div class="stat-value">{{ batchStats.totalTasks }}</div>
+                                    <div class="stat-label">总任务</div>
+                                </div>
+                                <div class="stat-item">
+                                    <div class="stat-value">{{ batchStats.todayTasks }}</div>
+                                    <div class="stat-label">今日任务</div>
+                                </div>
+                                <div class="stat-item">
+                                    <div class="stat-value">{{ batchStats.pendingTasks }}</div>
+                                    <div class="stat-label">待处理</div>
+                                </div>
+                                <div class="stat-item">
+                                    <div class="stat-value">{{ batchStats.successRate }}%</div>
+                                    <div class="stat-label">成功率</div>
+                                </div>
+                            </div>
+                            
+                            <!-- 任务列表 -->
+                            <h3 style="margin: 20px 0 15px;">最近任务</h3>
+                            <div v-if="recentTasks.length > 0">
+                                <div class="content-card" v-for="task in recentTasks" :key="task.id" style="margin-bottom: 15px;">
+                                    <div class="card-header">
+                                        <div class="card-title">
+                                            {{ task.subject }}
+                                            <span class="status-badge" :class="'status-'+task.status">
+                                                {{ getStatusText(task.status) }}
+                                            </span>
+                                        </div>
+                                        <div style="margin-top: 5px;">{{ task.createdAt }}</div>
+                                    </div>
+                                    <div class="card-body">
+                                        <el-row type="flex" justify="space-between">
+                                            <el-col :span="24" :md="12">
+                                                <div><strong>模板:</strong> {{ task.templateName }}</div>
+                                                <div><strong>收件人:</strong> {{ task.recipientCount }} 人</div>
+                                                <div>
+                                                    <span><strong>邮箱分配:</strong> 
+                                                        <el-tag size="mini" style="margin: 3px;" v-for="(email, index) in task.senders" :key="index">{{ email.address }}</el-tag>
+                                                    </span>
+                                                </div>
+                                            </el-col>
+                                            <el-col :span="24" :md="12" style="margin-top: 15px;">
+                                                <div class="progress-info">
+                                                    <span>已完成: {{ task.progress.succeeded }} / {{ task.progress.total }}</span>
+                                                    <span>{{ task.progress.percentage }}%</span>
+                                                </div>
+                                                <el-progress :percentage="task.progress.percentage" :status="task.progress.status" style="margin-top: 10px;"></el-progress>
+                                            </el-col>
+                                        </el-row>
+                                    </div>
+                                </div>
+                            </div>
+                            <div v-else class="empty-placeholder">
+                                <i class="el-icon-s-order"></i>
+                                <div>暂无任务记录</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 统计分析页面 -->
+                <div v-if="currentModule === 'reports'">
+                    <div class="content-card">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <i class="el-icon-data-analysis"></i>
+                                <span>模板统计</span>
+                            </div>
+                            <div class="card-actions">
+                                <el-date-picker
+                                    size="small"
+                                    v-model="reportDate"
+                                    type="daterange"
+                                    range-separator="至"
+                                    start-placeholder="开始日期"
+                                    end-placeholder="结束日期">
+                                </el-date-picker>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <el-table :data="templateStats" style="width: 100%">
+                                <el-table-column prop="name" label="模板名称" width="250">
+                                    <template slot-scope="scope">
+                                        <div style="display: flex; align-items: center;">
+                                            <i class="el-icon-document" style="margin-right: 8px; color: #67c23a;"></i>
+                                            <span>{{ scope.row.name }}</span>
+                                        </div>
+                                    </template>
+                                </el-table-column>
+                                <el-table-column prop="sentCount" label="发送量" sortable></el-table-column>
+                                <el-table-column prop="deliveredRate" label="送达率" sortable>
+                                    <template slot-scope="scope">
+                                        <el-progress :percentage="scope.row.deliveredRate" status="success" :show-text="false"></el-progress>
+                                        <span>{{ scope.row.deliveredRate }}%</span>
+                                    </template>
+                                </el-table-column>
+                                <el-table-column prop="openedRate" label="打开率" sortable>
+                                    <template slot-scope="scope">
+                                        <el-progress :percentage="scope.row.openedRate" status="warning" :show-text="false"></el-progress>
+                                        <span>{{ scope.row.openedRate }}%</span>
+                                    </template>
+                                </el-table-column>
+                                <el-table-column prop="repliedRate" label="回复率" sortable>
+                                    <template slot-scope="scope">
+                                        <el-progress :percentage="scope.row.repliedRate" :show-text="false"></el-progress>
+                                        <span>{{ scope.row.repliedRate }}%</span>
+                                    </template>
+                                </el-table-column>
+                                <el-table-column label="最近使用">
+                                    <template slot-scope="scope">
+                                        {{ formatDate(scope.row.lastUsed) }}
+                                    </template>
+                                </el-table-column>
+                            </el-table>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        new Vue({
+            el: '#app',
+            data() {
+                return {
+                    user: {
+                        name: "张经理",
+                        isAdmin: true
+                    },
+                    activeMainMenu: 'contacts',
+                    currentModule: 'contacts',
+                    contactFilter: {
+                        search: '',
+                        group: '',
+                        tag: ''
+                    },
+                    contacts: [
+                        { id: 1, name: "李明", email: "liming@company.com", level:"2", group: "tech", tags: ["技术", "研发", "重要"], stats: { sent: 45, replied: 32, ratio: 71 } },
+                        { id: 2, name: "王芳", email: "wangfang@company.com", level:"1", group: "marketing", tags: ["市场", "销售"], stats: { sent: 28, replied: 18, ratio: 64 } },
+                        { id: 3, name: "张伟", email: "zhangwei@company.com", level:"3", group: "management", tags: ["管理", "VIP"], stats: { sent: 62, replied: 50, ratio: 81 } },
+                        { id: 4, name: "刘洋", email: "liuyang@company.com", level:"1", group: "sales", tags: ["销售", "华南区"], stats: { sent: 37, replied: 24, ratio: 65 } },
+                        { id: 5, name: "陈婷", email: "chenting@company.com", level:"2", group: "hr", tags: ["人力资源", "培训"], stats: { sent: 41, replied: 30, ratio: 73 } },
+                    ],
+                    emails: [
+                        { sender: "系统通知", subject: "系统升级通知", preview: "本周六凌晨2:00-4:00将进行系统升级维护...", time: "今天" },
+                        { sender: "人力资源部", subject: "员工福利计划更新", preview: "本季度员工福利计划已完成更新...", time: "昨天" },
+                        { sender: "公司总裁", subject: "第四季度战略规划会议", preview: "会议将于下周二上午10点在总部会议室...", time: "前天" }
+                    ],
+                    batchStats: {
+                        totalTasks: 56,
+                        todayTasks: 3,
+                        pendingTasks: 8,
+                        successRate: 92
+                    },
+                    recentTasks: [],
+                    templateStats: [],
+                    filterType: 'unread',
+                    reportDate: null,
+                    activeContactsMenu: "1",
+                    activeBatchMenu: "2",
+                    activeTemplatesMenu: "1",
+                    activeAdminMenu: "1"
+                };
+            },
+            computed: {
+                filteredContacts() {
+                    let result = this.contacts;
+                    
+                    // 根据搜索词过滤
+                    if (this.contactFilter.search) {
+                        const searchTerm = this.contactFilter.search.toLowerCase();
+                        result = result.filter(contact => {
+                            return contact.name.toLowerCase().includes(searchTerm) || 
+                                contact.email.toLowerCase().includes(searchTerm);
+                        });
+                    }
+                    
+                    // 根据群组过滤
+                    if (this.contactFilter.group) {
+                        result = result.filter(contact => contact.group === this.contactFilter.group);
+                    }
+                    
+                    // 根据标签过滤
+                    if (this.contactFilter.tag) {
+                        result = result.filter(contact => contact.tags.includes(this.contactFilter.tag));
+                    }
+                    
+                    return result;
+                }
+            },
+            mounted() {
+                this.generateMockData();
+            },
+            methods: {
+                handleMainMenuSelect(index) {
+                    this.currentModule = index;
+                },
+                getStatusText(status) {
+                    const statusMap = {
+                        'success': '已完成',
+                        'running': '进行中',
+                        'pending': '等待中',
+                        'paused': '暂停',
+                        'failed': '失败'
+                    };
+                    return statusMap[status] || status;
+                },
+                formatDate(date) {
+                    if (!date) return '';
+                    const d = new Date(date);
+                    return `${d.getFullYear()}-${(d.getMonth()+1).toString().padStart(2, '0')}-${d.getDate().toString().padStart(2, '0')}`;
+                },
+                generateMockData() {
+                    // 生成模拟的任务数据
+                    this.recentTasks = [
+                        {
+                            id: 1,
+                            subject: "年终奖金通知",
+                            createdAt: "2023-12-05 10:23",
+                            status: "success",
+                            templateName: "奖金通知模板",
+                            recipientCount: 145,
+                            senders: [
+                                { address: "hr1@company.com", limit: 75 },
+                                { address: "hr2@company.com", limit: 75 }
+                            ],
+                            progress: {
+                                total: 145,
+                                succeeded: 145,
+                                failed: 0,
+                                percentage: 100,
+                                status: "success"
+                            }
+                        },
+                        {
+                            id: 2,
+                            subject: "新员工培训通知",
+                            createdAt: "2023-12-06 14:15",
+                            status: "running",
+                            templateName: "培训通知模板",
+                            recipientCount: 28,
+                            senders: [
+                                { address: "training@company.com", limit: 50 }
+                            ],
+                            progress: {
+                                total: 28,
+                                succeeded: 22,
+                                failed: 0,
+                                percentage: 79,
+                                status: "success"
+                            }
+                        }
+                    ];
+                    
+                    // 生成模拟的模板统计数据
+                    this.templateStats = [
+                        { id: 1, name: "新产品发布通知", sentCount: 2450, deliveredRate: 95, openedRate: 68, repliedRate: 12, lastUsed: "2023-12-06" },
+                        { id: 2, name: "营销活动邀请", sentCount: 3872, deliveredRate: 92, openedRate: 74, repliedRate: 32, lastUsed: "2023-12-05" },
+                        { id: 3, name: "月度简报", sentCount: 1820, deliveredRate: 97, openedRate: 82, repliedRate: 4, lastUsed: "2023-12-05" },
+                        { id: 4, name: "员工活动通知", sentCount: 950, deliveredRate: 96, openedRate: 78, repliedRate: 18, lastUsed: "2023-12-04" },
+                        { id: 5, name: "培训邀请函", sentCount: 620, deliveredRate: 91, openedRate: 65, repliedRate: 24, lastUsed: "2023-12-06" }
+                    ];
+                }
+            }
+        });
+    </script>
+</body>
+</html>
